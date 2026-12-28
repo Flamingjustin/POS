@@ -28,7 +28,8 @@ const defaultSettings = {
 let settings = loadSettings();
 let cart = new Map();
 let activeCategory = "All";
-let orderNumber = 1001;
+let orderNumber = loadNextOrderNumber();
+let orderCompleted = false;
 let editingProductId = null;
 
 const elements = {
@@ -45,6 +46,7 @@ const elements = {
   totalAmount: document.querySelector("#totalAmount"),
   checkoutAmount: document.querySelector("#checkoutAmount"),
   checkoutButton: document.querySelector("#checkoutButton"),
+  checkoutMessage: document.querySelector("#checkoutMessage"),
   clearCartButton: document.querySelector("#clearCartButton"),
   orderNumber: document.querySelector("#orderNumber"),
   settingsModal: document.querySelector("#settingsModal"),
@@ -102,6 +104,49 @@ function saveProducts(nextProducts) {
       "Could not save products in this browser. Check available storage and try again.";
     return false;
   }
+}
+
+function loadNextOrderNumber() {
+  try {
+    const sales = JSON.parse(localStorage.getItem("posSales") || "[]");
+    if (!Array.isArray(sales)) return 1001;
+    return Math.max(1000, ...sales.map((sale) => Number(sale.orderNumber) || 0)) + 1;
+  } catch {
+    return 1001;
+  }
+}
+
+function saveActivityEntry(key, entry) {
+  try {
+    const entries = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(entries)) throw new Error("Activity history is not a list.");
+    entries.unshift(entry);
+    localStorage.setItem(key, JSON.stringify(entries));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function productLogSnapshot(product) {
+  return {
+    name: product.name,
+    category: product.category,
+    price: product.price,
+    emoji: product.emoji,
+    hasPhoto: Boolean(product.image),
+  };
+}
+
+function createProductChangeEntry(action, product, previousProduct) {
+  return {
+    action,
+    timestamp: new Date().toISOString(),
+    currency: settings.currency,
+    product: productLogSnapshot(product),
+    before: previousProduct ? productLogSnapshot(previousProduct) : null,
+    photoChanged: Boolean(previousProduct) && previousProduct.image !== product.image,
+  };
 }
 
 function escapeHTML(value) {
@@ -334,7 +379,10 @@ function updateTotals() {
   elements.taxAmount.textContent = formatMoney(tax);
   elements.totalAmount.textContent = formatMoney(total);
   elements.checkoutAmount.textContent = formatMoney(total);
-  elements.checkoutButton.disabled = cart.size === 0;
+  elements.checkoutButton.disabled = cart.size === 0 && !orderCompleted;
+  elements.checkoutButton.querySelector("span").textContent = orderCompleted ? "New order" : "Checkout";
+  elements.checkoutAmount.hidden = orderCompleted;
+  elements.clearCartButton.disabled = orderCompleted;
 }
 
 function addToCart(productId) {
@@ -381,6 +429,36 @@ function checkout() {
   const discountedSubtotal = subtotal * (1 - discount / 100);
   const tax = discountedSubtotal * (Number(settings.taxRate) / 100);
   const total = discountedSubtotal + tax;
+  const sale = {
+    orderNumber,
+    timestamp: new Date().toISOString(),
+    storeName: settings.storeName,
+    currency: settings.currency,
+    items: [...cart.values()].map((item) => ({
+      productId: item.product.id,
+      name: item.product.name,
+      category: item.product.category,
+      price: item.product.price,
+      quantity: item.quantity,
+    })),
+    subtotal,
+    discountPercent: discount,
+    discountAmount: subtotal - discountedSubtotal,
+    taxRate: Number(settings.taxRate),
+    tax,
+    total,
+  };
+
+  if (!saveActivityEntry("posSales", sale)) {
+    elements.checkoutMessage.textContent =
+      "Sale not completed: this browser could not save the sales log. Check available storage and try again.";
+    elements.checkoutMessage.hidden = false;
+    return;
+  }
+  orderCompleted = true;
+  updateTotals();
+  elements.checkoutMessage.textContent = "";
+  elements.checkoutMessage.hidden = true;
 
   elements.receiptContent.innerHTML = `
     <div class="receipt-lines">
@@ -428,7 +506,13 @@ elements.clearCartButton.addEventListener("click", () => {
   renderCart();
 });
 
-elements.checkoutButton.addEventListener("click", checkout);
+elements.checkoutButton.addEventListener("click", () => {
+  if (orderCompleted) {
+    startNewOrder();
+  } else {
+    checkout();
+  }
+});
 
 document.querySelector("#manageProductsButton").addEventListener("click", () => {
   resetProductForm();
@@ -457,11 +541,18 @@ elements.productForm.addEventListener("submit", (event) => {
     emoji,
     image: String(formData.get("image") || ""),
   };
+  const previousProduct = editingProductId === null
+    ? null
+    : products.find((item) => item.id === editingProductId);
   const nextProducts = editingProductId === null
     ? [...products, product]
     : products.map((item) => item.id === editingProductId ? product : item);
 
   if (!saveProducts(nextProducts)) return;
+  const changeLogged = saveActivityEntry(
+    "posProductChanges",
+    createProductChangeEntry(previousProduct ? "updated" : "created", product, previousProduct),
+  );
   const cartItem = cart.get(product.id);
   if (cartItem) cartItem.product = product;
   renderCategories();
@@ -469,6 +560,10 @@ elements.productForm.addEventListener("submit", (event) => {
   renderCart();
   renderManagedProducts();
   resetProductForm();
+  if (!changeLogged) {
+    elements.productFormMessage.textContent =
+      "Product saved, but its activity entry could not be saved in this browser.";
+  }
 });
 
 elements.productForm.elements.imageFile.addEventListener("change", async (event) => {
@@ -519,12 +614,20 @@ elements.managedProducts.addEventListener("click", (event) => {
 
   const nextProducts = products.filter((item) => item.id !== productId);
   if (!saveProducts(nextProducts)) return;
+  const changeLogged = saveActivityEntry(
+    "posProductChanges",
+    createProductChangeEntry("deleted", product, null),
+  );
   cart.delete(productId);
   renderCategories();
   renderProducts();
   renderCart();
   renderManagedProducts();
   if (editingProductId === productId) resetProductForm();
+  if (!changeLogged) {
+    elements.productFormMessage.textContent =
+      "Product deleted, but its activity entry could not be saved in this browser.";
+  }
 });
 
 document.querySelector("#settingsButton").addEventListener("click", () => openModal(elements.settingsModal));
@@ -554,14 +657,19 @@ elements.settingsForm.addEventListener("submit", (event) => {
   closeModal(elements.settingsModal);
 });
 
-document.querySelector("#newOrderButton").addEventListener("click", () => {
+function startNewOrder() {
   cart.clear();
   elements.discountInput.value = 0;
   orderNumber += 1;
+  orderCompleted = false;
+  elements.checkoutMessage.textContent = "";
+  elements.checkoutMessage.hidden = true;
   renderSettings();
   renderCart();
   closeModal(elements.receiptModal);
-});
+}
+
+document.querySelector("#newOrderButton").addEventListener("click", startNewOrder);
 
 renderDate();
 renderSettings();

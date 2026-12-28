@@ -4,7 +4,7 @@ A lightweight, customizable point-of-sale app built with plain HTML, CSS, and Ja
 
 ## Run locally
 
-Open `index.html` for the landing page or `pos.html` to use the POS.
+Open `index.html` for the landing page, `pos.html` to use the POS, or `logs.html` to review activity.
 
 ## Publish and update
 
@@ -16,4 +16,4 @@ After the first successful deployment, the site will be available at:
 
 <https://flamingjustin.github.io/POS/>
 
-Product details, product photos (resized to 512 pixels), and store settings are saved in the browser's local storage, so they stay in that browser and are not shared between devices.
+Product details, product photos (resized to 512 pixels), store settings, completed sales, and product-change history are saved in the browser's local storage, so they stay in that browser and are not shared between devices. Activity history starts with this update; earlier sales and edits weren't recorded.

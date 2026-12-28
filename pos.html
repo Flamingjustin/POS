@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Simple POS</title>
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
   </head>
   <body>
     <main class="app-shell">
@@ -15,6 +15,7 @@
             <h1 id="storeName">Corner Store</h1>
           </div>
           <div class="topbar-actions">
+            <a class="manage-products-button" href="logs.html">Activity log</a>
             <button class="manage-products-button" id="manageProductsButton" type="button">Manage products</button>
             <button class="icon-button" id="settingsButton" type="button" aria-label="Open settings">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -72,6 +73,7 @@
             <span>Checkout</span>
             <span id="checkoutAmount">$0.00</span>
           </button>
+          <p class="checkout-message" id="checkoutMessage" role="status" aria-live="polite" hidden></p>
         </div>
       </aside>
     </main>
@@ -172,6 +174,6 @@
       </section>
     </div>
 
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
   </body>
 </html>

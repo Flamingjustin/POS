@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Review completed sales and product changes for this Tillora POS." />
+    <title>Activity log — Tillora POS</title>
+    <link rel="stylesheet" href="styles.css?v=4" />
+  </head>
+  <body class="log-page">
+    <header class="log-topbar">
+      <a class="log-brand" href="index.html"><span class="brand-mark">T</span><span>Tillora</span></a>
+      <a class="manage-products-button" href="pos.html">← Back to POS</a>
+    </header>
+
+    <main class="log-main">
+      <header class="log-heading">
+        <p class="eyebrow">Store activity</p>
+        <h1>Sales & product changes</h1>
+        <p>Review completed checkouts and a history of catalog edits.</p>
+      </header>
+
+      <section class="log-stats" aria-label="Activity summary">
+        <article class="log-stat"><span id="salesCount">0</span><small>Completed sales</small></article>
+        <article class="log-stat"><span id="salesRevenue">—</span><small>Total sales</small></article>
+        <article class="log-stat"><span id="productChangeCount">0</span><small>Product changes</small></article>
+      </section>
+
+      <div class="log-tabs" role="tablist" aria-label="Activity type">
+        <button class="log-tab active" id="salesTab" type="button" role="tab" aria-selected="true" aria-controls="salesLog" data-log-view="sales">Sales</button>
+        <button class="log-tab" id="productsTab" type="button" role="tab" aria-selected="false" aria-controls="productsLog" data-log-view="products">Product changes</button>
+      </div>
+
+      <section class="log-list" id="salesLog" role="tabpanel" aria-labelledby="salesTab"></section>
+      <section class="log-list" id="productsLog" role="tabpanel" aria-labelledby="productsTab" hidden></section>
+      <p class="log-storage-note">Activity starts with this update and is saved in this browser only; earlier activity and other devices aren't included.</p>
+    </main>
+
+    <script src="logs.js?v=1"></script>
+  </body>
+</html>
