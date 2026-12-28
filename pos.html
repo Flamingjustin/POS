@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple POS</title>
+    <link rel="stylesheet" href="styles.css?v=2" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="catalog-panel" aria-label="Product catalog">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="storeDate">Today</p>
+            <h1 id="storeName">Corner Store</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="manage-products-button" id="manageProductsButton" type="button">Manage products</button>
+            <button class="icon-button" id="settingsButton" type="button" aria-label="Open settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V19.6h-2v-.08a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.8v-2h.06A1.7 1.7 0 0 0 9.42 10.94a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.42.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 13.41 6.42V6.34h2v.08a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03h.08v2H20.96A1.7 1.7 0 0 0 19.4 15Z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search products" autocomplete="off" />
+        </div>
+
+        <nav class="category-list" id="categoryList" aria-label="Product categories"></nav>
+        <div class="product-grid" id="productGrid"></div>
+      </section>
+
+      <aside class="cart-panel" aria-label="Current order">
+        <header class="cart-header">
+          <div>
+            <p class="eyebrow">Current order</p>
+            <h2 id="orderNumber">Order #1001</h2>
+          </div>
+          <button class="text-button" id="clearCartButton" type="button">Clear</button>
+        </header>
+
+        <div class="cart-items" id="cartItems"></div>
+
+        <div class="cart-summary">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <strong id="subtotal">$0.00</strong>
+          </div>
+          <div class="summary-row">
+            <label for="discountInput">Discount</label>
+            <div class="discount-field">
+              <span>%</span>
+              <input id="discountInput" type="number" min="0" max="100" value="0" />
+            </div>
+          </div>
+          <div class="summary-row">
+            <span>Tax <span id="taxRateLabel">(0%)</span></span>
+            <strong id="taxAmount">$0.00</strong>
+          </div>
+          <div class="summary-row total-row">
+            <span>Total</span>
+            <strong id="totalAmount">$0.00</strong>
+          </div>
+          <button class="checkout-button" id="checkoutButton" type="button" disabled>
+            <span>Checkout</span>
+            <span id="checkoutAmount">$0.00</span>
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <div class="modal-backdrop" id="productsModal" hidden>
+      <section class="modal products-modal" role="dialog" aria-modal="true" aria-labelledby="productsTitle">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">Catalog</p>
+            <h2 id="productsTitle">Manage products</h2>
+          </div>
+          <button class="icon-button close-button" type="button" data-close-modal aria-label="Close products">×</button>
+        </header>
+        <div class="product-manager">
+          <form id="productForm">
+            <h3 id="productFormTitle">Add a product</h3>
+            <input name="id" type="hidden" />
+            <label>
+              Product name
+              <input name="name" type="text" placeholder="e.g. Iced tea" maxlength="60" required />
+            </label>
+            <div class="product-form-row">
+              <label>
+                Category
+                <input name="category" type="text" placeholder="e.g. Drinks" maxlength="30" required />
+              </label>
+              <label>
+                Price
+                <input name="price" type="number" min="0" step="0.01" placeholder="0.00" required />
+              </label>
+            </div>
+            <label>
+              Product icon (emoji)
+              <input name="emoji" type="text" value="🛍️" maxlength="8" required />
+            </label>
+            <p class="form-message" id="productFormMessage" role="status" aria-live="polite"></p>
+            <div class="product-form-actions">
+              <button class="primary-button" id="saveProductButton" type="submit">Add product</button>
+              <button class="secondary-button" id="cancelEditButton" type="button" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <section class="product-manager-list" aria-label="Saved products">
+            <div class="product-list-heading"><h3>Your products</h3><span id="productCount"></span></div>
+            <div id="managedProducts"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="settingsModal" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <header class="modal-header">
+          <h2 id="settingsTitle">Store settings</h2>
+          <button class="icon-button close-button" type="button" data-close-modal aria-label="Close settings">×</button>
+        </header>
+        <form id="settingsForm">
+          <label>
+            Store name
+            <input name="storeName" type="text" required />
+          </label>
+          <label>
+            Currency symbol
+            <input name="currency" type="text" maxlength="4" required />
+          </label>
+          <label>
+            Tax rate (%)
+            <input name="taxRate" type="number" min="0" max="100" step="0.1" required />
+          </label>
+          <button class="primary-button" type="submit">Save settings</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="receiptModal" hidden>
+      <section class="modal receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+        <header class="modal-header">
+          <div>
+            <p class="eyebrow">Payment complete</p>
+            <h2 id="receiptTitle">Receipt</h2>
+          </div>
+          <button class="icon-button close-button" type="button" data-close-modal aria-label="Close receipt">×</button>
+        </header>
+        <div id="receiptContent"></div>
+        <button class="primary-button" id="newOrderButton" type="button">New order</button>
+      </section>
+    </div>
+
+    <script src="app.js?v=2"></script>
+  </body>
+</html>
