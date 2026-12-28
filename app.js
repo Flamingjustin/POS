@@ -56,6 +56,9 @@ const elements = {
   productFormMessage: document.querySelector("#productFormMessage"),
   saveProductButton: document.querySelector("#saveProductButton"),
   cancelEditButton: document.querySelector("#cancelEditButton"),
+  productImagePreviewImage: document.querySelector("#productImagePreviewImage"),
+  productImageFallback: document.querySelector("#productImageFallback"),
+  removeProductImageButton: document.querySelector("#removeProductImageButton"),
   managedProducts: document.querySelector("#managedProducts"),
   productCount: document.querySelector("#productCount"),
   receiptContent: document.querySelector("#receiptContent"),
@@ -66,16 +69,24 @@ function loadProducts() {
     const storedProducts = JSON.parse(localStorage.getItem("posProducts"));
     if (!Array.isArray(storedProducts)) return [...defaultProducts];
 
-    return storedProducts.filter(
-      (product) =>
-        product &&
-        Number.isInteger(product.id) &&
-        typeof product.name === "string" &&
-        typeof product.category === "string" &&
-        Number.isFinite(product.price) &&
-        product.price >= 0 &&
-        typeof product.emoji === "string",
-    );
+    return storedProducts
+      .filter(
+        (product) =>
+          product &&
+          Number.isInteger(product.id) &&
+          typeof product.name === "string" &&
+          typeof product.category === "string" &&
+          Number.isFinite(product.price) &&
+          product.price >= 0 &&
+          typeof product.emoji === "string",
+      )
+      .map((product) => ({
+        ...product,
+        image:
+          typeof product.image === "string" && /^data:image\/jpeg;base64,/i.test(product.image)
+            ? product.image
+            : "",
+      }));
   } catch {
     return [...defaultProducts];
   }
@@ -98,6 +109,58 @@ function escapeHTML(value) {
     const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return entities[character];
   });
+}
+
+function renderProductVisual(product, className) {
+  if (product.image) {
+    return `<img class="${className} product-photo" src="${escapeHTML(product.image)}" alt="" loading="lazy" />`;
+  }
+  return `<span class="${className}">${escapeHTML(product.emoji)}</span>`;
+}
+
+async function compressProductImage(file) {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Choose an image file.");
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Choose an image smaller than 10 MB.");
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const source = new Image();
+      source.onload = () => resolve(source);
+      source.onerror = () => reject(new Error("This image could not be opened. Try another file."));
+      source.src = objectUrl;
+    });
+    const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing is unavailable in this browser.");
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function updateProductImagePreview(image, emoji) {
+  elements.productForm.elements.image.value = image;
+  elements.productImageFallback.textContent = emoji || "🛍️";
+  elements.productImagePreviewImage.hidden = !image;
+  elements.productImageFallback.hidden = Boolean(image);
+  elements.removeProductImageButton.hidden = !image;
+  if (image) {
+    elements.productImagePreviewImage.src = image;
+  } else {
+    elements.productImagePreviewImage.removeAttribute("src");
+  }
 }
 
 function loadSettings() {
@@ -155,7 +218,7 @@ function renderProducts() {
       (product) => `
         <article class="product-card">
           <button class="product-card-inner" type="button" data-product-id="${product.id}" aria-label="Add ${escapeHTML(product.name)}">
-            <span class="product-icon">${escapeHTML(product.emoji)}</span>
+            ${renderProductVisual(product, "product-icon")}
             <span class="product-name">${escapeHTML(product.name)}</span>
             <span class="product-price">${formatMoney(product.price)}</span>
           </button>
@@ -180,7 +243,7 @@ function renderManagedProducts() {
     .map(
       (product) => `
         <article class="managed-product">
-          <span class="managed-product-icon">${escapeHTML(product.emoji)}</span>
+          ${renderProductVisual(product, "managed-product-icon")}
           <div class="managed-product-info">
             <strong>${escapeHTML(product.name)}</strong>
             <span>${escapeHTML(product.category)} · ${formatMoney(product.price)}</span>
@@ -197,6 +260,8 @@ function resetProductForm() {
   editingProductId = null;
   elements.productForm.reset();
   elements.productForm.elements.emoji.value = "🛍️";
+  elements.productForm.elements.imageFile.value = "";
+  updateProductImagePreview("", elements.productForm.elements.emoji.value);
   elements.productFormTitle.textContent = "Add a product";
   elements.saveProductButton.textContent = "Add product";
   elements.cancelEditButton.hidden = true;
@@ -212,6 +277,8 @@ function editProduct(productId) {
   elements.productForm.elements.category.value = product.category;
   elements.productForm.elements.price.value = product.price;
   elements.productForm.elements.emoji.value = product.emoji;
+  elements.productForm.elements.imageFile.value = "";
+  updateProductImagePreview(product.image, product.emoji);
   elements.productFormTitle.textContent = "Edit product";
   elements.saveProductButton.textContent = "Save changes";
   elements.cancelEditButton.hidden = false;
@@ -234,7 +301,7 @@ function renderCart() {
       .map(
         (item) => `
           <article class="cart-item">
-            <div class="cart-item-icon">${escapeHTML(item.product.emoji)}</div>
+            ${renderProductVisual(item.product, "cart-item-icon")}
             <div>
               <span class="cart-item-name">${escapeHTML(item.product.name)}</span>
               <div class="quantity-control">
@@ -388,6 +455,7 @@ elements.productForm.addEventListener("submit", (event) => {
     category,
     price: Math.round(price * 100) / 100,
     emoji,
+    image: String(formData.get("image") || ""),
   };
   const nextProducts = editingProductId === null
     ? [...products, product]
@@ -401,6 +469,36 @@ elements.productForm.addEventListener("submit", (event) => {
   renderCart();
   renderManagedProducts();
   resetProductForm();
+});
+
+elements.productForm.elements.imageFile.addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  elements.productFormMessage.textContent = "";
+  elements.saveProductButton.disabled = true;
+  elements.saveProductButton.textContent = "Preparing photo…";
+  try {
+    const image = await compressProductImage(file);
+    updateProductImagePreview(image, elements.productForm.elements.emoji.value);
+  } catch (error) {
+    elements.productFormMessage.textContent = error.message;
+  } finally {
+    elements.saveProductButton.disabled = false;
+    elements.saveProductButton.textContent = editingProductId === null ? "Add product" : "Save changes";
+  }
+});
+
+elements.productForm.elements.emoji.addEventListener("input", () => {
+  updateProductImagePreview(
+    elements.productForm.elements.image.value,
+    elements.productForm.elements.emoji.value,
+  );
+});
+
+elements.removeProductImageButton.addEventListener("click", () => {
+  elements.productForm.elements.imageFile.value = "";
+  updateProductImagePreview("", elements.productForm.elements.emoji.value);
 });
 
 elements.cancelEditButton.addEventListener("click", resetProductForm);

@@ -16,4 +16,4 @@ After the first successful deployment, the site will be available at:
 
 <https://flamingjustin.github.io/POS/>
 
-Product and store settings are saved in the browser's local storage, so they stay in that browser and are not shared between devices.
+Product details, product photos (resized to 512 pixels), and store settings are saved in the browser's local storage, so they stay in that browser and are not shared between devices.

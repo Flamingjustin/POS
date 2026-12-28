@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Simple POS</title>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <main class="app-shell">
@@ -103,8 +103,21 @@
                 <input name="price" type="number" min="0" step="0.01" placeholder="0.00" required />
               </label>
             </div>
+            <input name="image" type="hidden" value="" />
+            <div class="product-image-editor">
+              <div class="product-image-preview" id="productImagePreview">
+                <span id="productImageFallback">🛍️</span>
+                <img id="productImagePreviewImage" alt="" hidden />
+              </div>
+              <label>
+                Product photo
+                <input name="imageFile" type="file" accept="image/*" />
+                <small>Max 10 MB; resized before saving.</small>
+              </label>
+            </div>
+            <button class="secondary-button remove-image-button" id="removeProductImageButton" type="button" hidden>Remove photo</button>
             <label>
-              Product icon (emoji)
+              Fallback icon (emoji)
               <input name="emoji" type="text" value="🛍️" maxlength="8" required />
             </label>
             <p class="form-message" id="productFormMessage" role="status" aria-live="polite"></p>
@@ -159,6 +172,6 @@
       </section>
     </div>
 
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=3"></script>
   </body>
 </html>
