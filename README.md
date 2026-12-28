@@ -8,7 +8,9 @@ Open `index.html` for the landing page or `pos.html` to use the POS.
 
 ## Publish and update
 
-The GitHub Actions workflow deploys the site to GitHub Pages whenever a commit is pushed to `main`. Edit the site files, then commit and push your changes to publish an update. You can also start a deployment manually from the repository's **Actions** tab.
+For the first deployment, open the repository's **Settings → Pages** and select **GitHub Actions** as the build and deployment source. GitHub requires this one-time setting to be enabled by a repository owner.
+
+After that, the GitHub Actions workflow deploys the site whenever a commit is pushed to `main`. Edit the site files, then commit and push your changes to publish an update. You can also start a deployment manually from the repository's **Actions** tab.
 
 After the first successful deployment, the site will be available at:
 
