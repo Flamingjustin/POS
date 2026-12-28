@@ -1,36 +1,22 @@
-const defaultProducts = [
-  { id: 1, name: "Fresh Milk", category: "Dairy", price: 3.49, emoji: "🥛" },
-  { id: 2, name: "Eggs, 12 Pack", category: "Dairy", price: 4.99, emoji: "🥚" },
-  { id: 3, name: "Cheddar Cheese", category: "Dairy", price: 5.29, emoji: "🧀" },
-  { id: 4, name: "Plain Yogurt", category: "Dairy", price: 2.89, emoji: "🥣" },
-  { id: 5, name: "Fresh Apples", category: "Produce", price: 1.99, emoji: "🍎" },
-  { id: 6, name: "Bananas", category: "Produce", price: 1.49, emoji: "🍌" },
-  { id: 7, name: "Avocado", category: "Produce", price: 2.25, emoji: "🥑" },
-  { id: 8, name: "Tomatoes", category: "Produce", price: 2.79, emoji: "🍅" },
-  { id: 9, name: "Whole Wheat Bread", category: "Bakery", price: 3.59, emoji: "🍞" },
-  { id: 10, name: "Croissant", category: "Bakery", price: 2.49, emoji: "🥐" },
-  { id: 11, name: "Bagels", category: "Bakery", price: 4.29, emoji: "🥯" },
-  { id: 12, name: "Chicken Breast", category: "Meat", price: 8.99, emoji: "🍗" },
-  { id: 13, name: "Beef Steak", category: "Meat", price: 12.49, emoji: "🥩" },
-  { id: 14, name: "Orange Juice", category: "Drinks", price: 4.19, emoji: "🧃" },
-  { id: 15, name: "Sparkling Water", category: "Drinks", price: 1.79, emoji: "🥤" },
-  { id: 16, name: "Coffee Beans", category: "Drinks", price: 9.49, emoji: "🫘" },
-];
+import {
+  deleteProductRecord,
+  finishSale,
+  getNextOrderNumber,
+  saveProductRecord,
+  saveStoreSettings,
+} from "./pos-data.js?v=5";
 
-let products = loadProducts();
-
-const defaultSettings = {
-  storeName: "Corner Store",
-  currency: "$",
-  taxRate: 8,
-};
-
-let settings = loadSettings();
+const initialState = window.POS_INITIAL_STATE;
+let products = initialState.products;
+let settings = initialState.settings;
 let cart = new Map();
 let activeCategory = "All";
-let orderNumber = loadNextOrderNumber();
+let orderNumber = initialState.nextOrderNumber;
 let orderCompleted = false;
 let editingProductId = null;
+let checkoutInProgress = false;
+let completedSale = null;
+let clientOrderId = crypto.randomUUID();
 
 const elements = {
   storeName: document.querySelector("#storeName"),
@@ -53,6 +39,7 @@ const elements = {
   productsModal: document.querySelector("#productsModal"),
   receiptModal: document.querySelector("#receiptModal"),
   settingsForm: document.querySelector("#settingsForm"),
+  settingsMessage: document.querySelector("#settingsMessage"),
   productForm: document.querySelector("#productForm"),
   productFormTitle: document.querySelector("#productFormTitle"),
   productFormMessage: document.querySelector("#productFormMessage"),
@@ -65,89 +52,6 @@ const elements = {
   productCount: document.querySelector("#productCount"),
   receiptContent: document.querySelector("#receiptContent"),
 };
-
-function loadProducts() {
-  try {
-    const storedProducts = JSON.parse(localStorage.getItem("posProducts"));
-    if (!Array.isArray(storedProducts)) return [...defaultProducts];
-
-    return storedProducts
-      .filter(
-        (product) =>
-          product &&
-          Number.isInteger(product.id) &&
-          typeof product.name === "string" &&
-          typeof product.category === "string" &&
-          Number.isFinite(product.price) &&
-          product.price >= 0 &&
-          typeof product.emoji === "string",
-      )
-      .map((product) => ({
-        ...product,
-        image:
-          typeof product.image === "string" && /^data:image\/jpeg;base64,/i.test(product.image)
-            ? product.image
-            : "",
-      }));
-  } catch {
-    return [...defaultProducts];
-  }
-}
-
-function saveProducts(nextProducts) {
-  try {
-    localStorage.setItem("posProducts", JSON.stringify(nextProducts));
-    products = nextProducts;
-    return true;
-  } catch {
-    elements.productFormMessage.textContent =
-      "Could not save products in this browser. Check available storage and try again.";
-    return false;
-  }
-}
-
-function loadNextOrderNumber() {
-  try {
-    const sales = JSON.parse(localStorage.getItem("posSales") || "[]");
-    if (!Array.isArray(sales)) return 1001;
-    return Math.max(1000, ...sales.map((sale) => Number(sale.orderNumber) || 0)) + 1;
-  } catch {
-    return 1001;
-  }
-}
-
-function saveActivityEntry(key, entry) {
-  try {
-    const entries = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(entries)) throw new Error("Activity history is not a list.");
-    entries.unshift(entry);
-    localStorage.setItem(key, JSON.stringify(entries));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function productLogSnapshot(product) {
-  return {
-    name: product.name,
-    category: product.category,
-    price: product.price,
-    emoji: product.emoji,
-    hasPhoto: Boolean(product.image),
-  };
-}
-
-function createProductChangeEntry(action, product, previousProduct) {
-  return {
-    action,
-    timestamp: new Date().toISOString(),
-    currency: settings.currency,
-    product: productLogSnapshot(product),
-    before: previousProduct ? productLogSnapshot(previousProduct) : null,
-    photoChanged: Boolean(previousProduct) && previousProduct.image !== product.image,
-  };
-}
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, (character) => {
@@ -205,14 +109,6 @@ function updateProductImagePreview(image, emoji) {
     elements.productImagePreviewImage.src = image;
   } else {
     elements.productImagePreviewImage.removeAttribute("src");
-  }
-}
-
-function loadSettings() {
-  try {
-    return { ...defaultSettings, ...JSON.parse(localStorage.getItem("posSettings")) };
-  } catch {
-    return { ...defaultSettings };
   }
 }
 
@@ -375,17 +271,19 @@ function updateTotals() {
   const tax = discountedSubtotal * (Number(settings.taxRate) / 100);
   const total = discountedSubtotal + tax;
 
-  elements.subtotal.textContent = formatMoney(subtotal);
-  elements.taxAmount.textContent = formatMoney(tax);
-  elements.totalAmount.textContent = formatMoney(total);
-  elements.checkoutAmount.textContent = formatMoney(total);
-  elements.checkoutButton.disabled = cart.size === 0 && !orderCompleted;
+  elements.subtotal.textContent = formatMoney(completedSale?.subtotal ?? subtotal);
+  elements.taxAmount.textContent = formatMoney(completedSale?.tax ?? tax);
+  elements.totalAmount.textContent = formatMoney(completedSale?.total ?? total);
+  elements.checkoutAmount.textContent = formatMoney(completedSale?.total ?? total);
+  elements.checkoutButton.disabled = checkoutInProgress || (cart.size === 0 && !orderCompleted);
   elements.checkoutButton.querySelector("span").textContent = orderCompleted ? "New order" : "Checkout";
   elements.checkoutAmount.hidden = orderCompleted;
-  elements.clearCartButton.disabled = orderCompleted;
+  elements.clearCartButton.disabled = orderCompleted || checkoutInProgress;
+  elements.discountInput.disabled = orderCompleted || checkoutInProgress;
 }
 
 function addToCart(productId) {
+  if (checkoutInProgress || orderCompleted) return;
   const product = products.find((item) => item.id === productId);
   if (!product) return;
 
@@ -398,6 +296,7 @@ function addToCart(productId) {
 }
 
 function changeQuantity(productId, delta) {
+  if (checkoutInProgress || orderCompleted) return;
   const item = cart.get(productId);
   if (!item) return;
 
@@ -418,63 +317,65 @@ function closeModal(modal) {
   modal.hidden = true;
 }
 
-function checkout() {
-  if (!cart.size) return;
-
-  const subtotal = [...cart.values()].reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0,
-  );
+async function checkout() {
+  if (!cart.size || checkoutInProgress) return;
   const discount = Math.min(100, Math.max(0, Number(elements.discountInput.value) || 0));
-  const discountedSubtotal = subtotal * (1 - discount / 100);
-  const tax = discountedSubtotal * (Number(settings.taxRate) / 100);
-  const total = discountedSubtotal + tax;
-  const sale = {
-    orderNumber,
-    timestamp: new Date().toISOString(),
-    storeName: settings.storeName,
-    currency: settings.currency,
-    items: [...cart.values()].map((item) => ({
-      productId: item.product.id,
-      name: item.product.name,
-      category: item.product.category,
-      price: item.product.price,
-      quantity: item.quantity,
-    })),
-    subtotal,
-    discountPercent: discount,
-    discountAmount: subtotal - discountedSubtotal,
-    taxRate: Number(settings.taxRate),
-    tax,
-    total,
-  };
-
-  if (!saveActivityEntry("posSales", sale)) {
-    elements.checkoutMessage.textContent =
-      "Sale not completed: this browser could not save the sales log. Check available storage and try again.";
-    elements.checkoutMessage.hidden = false;
-    return;
-  }
-  orderCompleted = true;
+  checkoutInProgress = true;
   updateTotals();
-  elements.checkoutMessage.textContent = "";
   elements.checkoutMessage.hidden = true;
-
-  elements.receiptContent.innerHTML = `
-    <div class="receipt-lines">
-      ${[...cart.values()]
-        .map(
-          (item) =>
-            `<div class="receipt-line"><span>${item.quantity} × ${escapeHTML(item.product.name)}</span><strong>${formatMoney(item.product.price * item.quantity)}</strong></div>`,
-        )
-        .join("")}
-    </div>
-    ${discount > 0 ? `<div class="receipt-line"><span>Discount (${discount}%)</span><strong>-${formatMoney(subtotal - discountedSubtotal)}</strong></div>` : ""}
-    <div class="receipt-line"><span>Subtotal</span><strong>${formatMoney(subtotal)}</strong></div>
-    <div class="receipt-line"><span>Tax</span><strong>${formatMoney(tax)}</strong></div>
-    <div class="receipt-total"><span>Total paid</span><span>${formatMoney(total)}</span></div>
-  `;
-  openModal(elements.receiptModal);
+  try {
+    const sale = await finishSale([...cart.values()], discount, clientOrderId);
+    completedSale = sale;
+    orderNumber = Number(sale.orderNumber);
+    settings = {
+      ...settings,
+      storeName: sale.storeName,
+      currency: sale.currency,
+      taxRate: sale.taxRate,
+    };
+    sale.items.forEach((saleItem) => {
+      const cartItem = cart.get(Number(saleItem.productId));
+      if (cartItem) {
+        cartItem.product = {
+          ...cartItem.product,
+          name: saleItem.name,
+          category: saleItem.category,
+          price: Number(saleItem.price),
+        };
+      }
+    });
+    orderCompleted = true;
+    renderSettings();
+    document.querySelector("#receiptTitle").textContent = `Receipt · Order #${sale.orderNumber}`;
+    renderCart();
+    elements.subtotal.textContent = formatMoney(sale.subtotal);
+    elements.taxAmount.textContent = formatMoney(sale.tax);
+    elements.totalAmount.textContent = formatMoney(sale.total);
+    elements.checkoutAmount.textContent = formatMoney(sale.total);
+    elements.checkoutMessage.textContent = "";
+    elements.checkoutMessage.hidden = true;
+    elements.receiptContent.innerHTML = `
+      <div class="receipt-lines">
+        ${sale.items.map((item) => `
+          <div class="receipt-line">
+            <span>${escapeHTML(item.quantity)} × ${escapeHTML(item.name)}</span>
+            <strong>${formatMoney(Number(item.price) * Number(item.quantity))}</strong>
+          </div>
+        `).join("")}
+      </div>
+      ${sale.discountPercent > 0 ? `<div class="receipt-line"><span>Discount (${sale.discountPercent}%)</span><strong>-${formatMoney(sale.discountAmount)}</strong></div>` : ""}
+      <div class="receipt-line"><span>Subtotal</span><strong>${formatMoney(sale.subtotal)}</strong></div>
+      <div class="receipt-line"><span>Tax</span><strong>${formatMoney(sale.tax)}</strong></div>
+      <div class="receipt-total"><span>Total paid</span><span>${formatMoney(sale.total)}</span></div>
+    `;
+    openModal(elements.receiptModal);
+  } catch (error) {
+    elements.checkoutMessage.textContent = `Sale not completed: ${error.message || "Could not reach the store database."}`;
+    elements.checkoutMessage.hidden = false;
+  } finally {
+    checkoutInProgress = false;
+    updateTotals();
+  }
 }
 
 elements.categoryList.addEventListener("click", (event) => {
@@ -501,6 +402,7 @@ elements.searchInput.addEventListener("input", renderProducts);
 elements.discountInput.addEventListener("input", updateTotals);
 
 elements.clearCartButton.addEventListener("click", () => {
+  if (checkoutInProgress || orderCompleted) return;
   cart.clear();
   elements.discountInput.value = 0;
   renderCart();
@@ -520,7 +422,7 @@ document.querySelector("#manageProductsButton").addEventListener("click", () => 
   openModal(elements.productsModal);
 });
 
-elements.productForm.addEventListener("submit", (event) => {
+elements.productForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const formData = new FormData(elements.productForm);
   const name = String(formData.get("name")).trim();
@@ -534,7 +436,7 @@ elements.productForm.addEventListener("submit", (event) => {
   }
 
   const product = {
-    id: editingProductId ?? Math.max(0, ...products.map((item) => item.id)) + 1,
+    id: editingProductId,
     name,
     category,
     price: Math.round(price * 100) / 100,
@@ -544,25 +446,26 @@ elements.productForm.addEventListener("submit", (event) => {
   const previousProduct = editingProductId === null
     ? null
     : products.find((item) => item.id === editingProductId);
-  const nextProducts = editingProductId === null
-    ? [...products, product]
-    : products.map((item) => item.id === editingProductId ? product : item);
-
-  if (!saveProducts(nextProducts)) return;
-  const changeLogged = saveActivityEntry(
-    "posProductChanges",
-    createProductChangeEntry(previousProduct ? "updated" : "created", product, previousProduct),
-  );
-  const cartItem = cart.get(product.id);
-  if (cartItem) cartItem.product = product;
-  renderCategories();
-  renderProducts();
-  renderCart();
-  renderManagedProducts();
-  resetProductForm();
-  if (!changeLogged) {
-    elements.productFormMessage.textContent =
-      "Product saved, but its activity entry could not be saved in this browser.";
+  elements.saveProductButton.disabled = true;
+  elements.productFormMessage.textContent = "";
+  try {
+    const { product: savedProduct, warning } = await saveProductRecord(product, previousProduct);
+    products = previousProduct
+      ? products.map((item) => item.id === savedProduct.id ? savedProduct : item)
+      : [...products, savedProduct];
+    const cartItem = cart.get(savedProduct.id);
+    if (cartItem) cartItem.product = savedProduct;
+    renderCategories();
+    renderProducts();
+    renderCart();
+    renderManagedProducts();
+    resetProductForm();
+    elements.productFormMessage.textContent = warning;
+  } catch (error) {
+    elements.productFormMessage.textContent = error.message || "Could not save the product.";
+  } finally {
+    elements.saveProductButton.disabled = false;
+    if (editingProductId === null) elements.saveProductButton.textContent = "Add product";
   }
 });
 
@@ -598,7 +501,7 @@ elements.removeProductImageButton.addEventListener("click", () => {
 
 elements.cancelEditButton.addEventListener("click", resetProductForm);
 
-elements.managedProducts.addEventListener("click", (event) => {
+elements.managedProducts.addEventListener("click", async (event) => {
   const editButton = event.target.closest("[data-edit-product]");
   if (editButton) {
     editProduct(Number(editButton.dataset.editProduct));
@@ -612,21 +515,21 @@ elements.managedProducts.addEventListener("click", (event) => {
   const product = products.find((item) => item.id === productId);
   if (!product || !window.confirm(`Delete "${product.name}"?`)) return;
 
-  const nextProducts = products.filter((item) => item.id !== productId);
-  if (!saveProducts(nextProducts)) return;
-  const changeLogged = saveActivityEntry(
-    "posProductChanges",
-    createProductChangeEntry("deleted", product, null),
-  );
-  cart.delete(productId);
-  renderCategories();
-  renderProducts();
-  renderCart();
-  renderManagedProducts();
-  if (editingProductId === productId) resetProductForm();
-  if (!changeLogged) {
-    elements.productFormMessage.textContent =
-      "Product deleted, but its activity entry could not be saved in this browser.";
+  deleteButton.disabled = true;
+  elements.productFormMessage.textContent = "";
+  try {
+    const warning = await deleteProductRecord(product);
+    products = products.filter((item) => item.id !== productId);
+    cart.delete(productId);
+    renderCategories();
+    renderProducts();
+    renderCart();
+    renderManagedProducts();
+    if (editingProductId === productId) resetProductForm();
+    elements.productFormMessage.textContent = warning;
+  } catch (error) {
+    elements.productFormMessage.textContent = error.message || "Could not delete the product.";
+    deleteButton.disabled = false;
   }
 });
 
@@ -642,34 +545,69 @@ document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
   });
 });
 
-elements.settingsForm.addEventListener("submit", (event) => {
+elements.settingsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const button = elements.settingsForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+  elements.settingsMessage.textContent = "";
   const formData = new FormData(elements.settingsForm);
-  settings = {
+  const nextSettings = {
     storeName: String(formData.get("storeName")).trim(),
     currency: String(formData.get("currency")).trim(),
     taxRate: Math.min(100, Math.max(0, Number(formData.get("taxRate")) || 0)),
   };
-  localStorage.setItem("posSettings", JSON.stringify(settings));
-  renderSettings();
-  renderProducts();
-  renderCart();
-  closeModal(elements.settingsModal);
+  try {
+    await saveStoreSettings(nextSettings);
+    settings = nextSettings;
+    renderSettings();
+    renderProducts();
+    renderCart();
+    closeModal(elements.settingsModal);
+  } catch (error) {
+    elements.settingsMessage.textContent = error.message || "Could not save store settings.";
+  } finally {
+    button.disabled = false;
+  }
 });
 
-function startNewOrder() {
+async function startNewOrder() {
   cart.clear();
   elements.discountInput.value = 0;
-  orderNumber += 1;
+  try {
+    orderNumber = await getNextOrderNumber();
+  } catch (error) {
+    orderNumber += 1;
+    elements.checkoutMessage.textContent = `Could not refresh the next order number: ${error.message}`;
+    elements.checkoutMessage.hidden = false;
+  }
+  completedSale = null;
+  clientOrderId = crypto.randomUUID();
   orderCompleted = false;
-  elements.checkoutMessage.textContent = "";
-  elements.checkoutMessage.hidden = true;
   renderSettings();
   renderCart();
   closeModal(elements.receiptModal);
 }
 
 document.querySelector("#newOrderButton").addEventListener("click", startNewOrder);
+
+export function applyStoreState(nextState) {
+  products = nextState.products;
+  settings = nextState.settings;
+  document.querySelector("#catalogSetup").hidden = products.length > 0;
+  if (!orderCompleted && !cart.size) orderNumber = nextState.nextOrderNumber;
+
+  for (const [productId, item] of cart) {
+    const updatedProduct = products.find((product) => product.id === productId);
+    if (updatedProduct) item.product = updatedProduct;
+    else cart.delete(productId);
+  }
+
+  renderSettings();
+  renderCategories();
+  renderProducts();
+  renderManagedProducts();
+  renderCart();
+}
 
 renderDate();
 renderSettings();

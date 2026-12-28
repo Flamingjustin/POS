@@ -66,12 +66,17 @@ button {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .manage-products-button,
 .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 42px;
   padding: 0 14px;
   border: 1px solid var(--line);
@@ -80,11 +85,18 @@ button {
   background: var(--surface);
   font-size: 13px;
   font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .manage-products-button:hover,
 .secondary-button:hover {
   border-color: #d9c56f;
+}
+
+.manage-products-button:focus-visible {
+  outline: 3px solid rgba(212, 170, 49, 0.4);
+  outline-offset: 2px;
 }
 
 .eyebrow {
@@ -1044,10 +1056,221 @@ button {
   display: none !important;
 }
 
+.page-startup {
+  display: grid;
+  min-height: 100vh;
+  padding: 24px;
+  place-items: center;
+}
+
+.startup-card {
+  width: min(100%, 440px);
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.startup-card .log-brand {
+  margin-bottom: 22px;
+}
+
+.startup-card p {
+  line-height: 1.55;
+}
+
+.startup-details {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.auth-page {
+  display: grid;
+  padding: 24px;
+  place-items: center;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-brand {
+  margin-bottom: 30px;
+}
+
+.auth-card h1 {
+  margin: 8px 0;
+  font-size: 30px;
+}
+
+.auth-description,
+.auth-footnote,
+.modal-description {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.auth-card form {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.auth-card label,
+#staffInviteForm label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.auth-card input,
+#staffInviteForm input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: #fff;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.auth-message,
+.auth-setup-note {
+  padding: 12px 14px;
+  border: 1px solid #dcebe5;
+  border-radius: 10px;
+  color: var(--green);
+  background: #f1f8f5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-message.error,
+.form-message.error {
+  border-color: #f1d5d5;
+  color: var(--danger);
+  background: #fff6f6;
+}
+
+.auth-setup-note {
+  border-color: #eee2ba;
+  color: #725a18;
+  background: #fff9e7;
+}
+
+.auth-footnote {
+  margin: 24px 0 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.account-email {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign-out-button {
+  min-height: 38px;
+  padding: 0 8px;
+}
+
+.catalog-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #eee2ba;
+  border-radius: 12px;
+  background: #fff9e7;
+}
+
+.catalog-setup p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.catalog-setup .form-message {
+  flex-basis: 100%;
+}
+
+.page-notice {
+  padding: 12px 14px;
+  border: 1px solid #eee2ba;
+  border-radius: 10px;
+  color: #725a18;
+  background: #fff9e7;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.log-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-description {
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+
+.form-message.error {
+  color: var(--danger);
+}
+
 @media (max-width: 680px) {
+  .auth-card {
+    padding: 26px 22px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .topbar-actions {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .account-email {
+    max-width: 120px;
+  }
+
   .log-topbar {
+    flex-wrap: wrap;
     min-height: 64px;
     padding: 0 16px;
+  }
+
+  .log-account-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+
+  .log-account-actions .account-email {
+    display: none;
   }
 
   .log-main {

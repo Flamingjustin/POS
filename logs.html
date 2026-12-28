@@ -5,15 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Review completed sales and product changes for this Tillora POS." />
     <title>Activity log — Tillora POS</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=8" />
   </head>
   <body class="log-page">
-    <header class="log-topbar">
+    <section class="page-startup" id="logStartup" aria-live="polite">
+      <div class="startup-card">
+        <a class="log-brand" href="index.html"><span class="brand-mark">T</span><span>Tillora</span></a>
+        <p id="logStartupMessage">Checking your account…</p>
+        <a class="manage-products-button startup-login-link" href="login.html?v=4">Go to sign in</a>
+      </div>
+    </section>
+    <header class="log-topbar" id="logTopbar" hidden>
       <a class="log-brand" href="index.html"><span class="brand-mark">T</span><span>Tillora</span></a>
-      <a class="manage-products-button" href="pos.html">← Back to POS</a>
+      <div class="log-account-actions">
+        <span class="account-email" id="logAccountEmail"></span>
+        <button class="text-button sign-out-button" id="logSignOutButton" type="button">Sign out</button>
+        <a class="manage-products-button" href="pos.html?v=9">← Back to POS</a>
+      </div>
     </header>
 
-    <main class="log-main">
+    <main class="log-main" id="logMain" hidden>
       <header class="log-heading">
         <p class="eyebrow">Store activity</p>
         <h1>Sales & product changes</h1>
@@ -33,9 +44,9 @@
 
       <section class="log-list" id="salesLog" role="tabpanel" aria-labelledby="salesTab"></section>
       <section class="log-list" id="productsLog" role="tabpanel" aria-labelledby="productsTab" hidden></section>
-      <p class="log-storage-note">Activity starts with this update and is saved in this browser only; earlier activity and other devices aren't included.</p>
+      <p class="log-storage-note">New sales and product changes sync across signed-in devices. Imported browser history retains its original timestamps.</p>
     </main>
 
-    <script src="logs.js?v=1"></script>
+    <script type="module" src="logs-entry.js?v=6"></script>
   </body>
 </html>

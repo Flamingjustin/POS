@@ -12,17 +12,6 @@ function escapeHTML(value) {
   });
 }
 
-function readEntries(key) {
-  const stored = localStorage.getItem(key);
-  if (!stored) return [];
-
-  const entries = JSON.parse(stored);
-  if (!Array.isArray(entries)) {
-    throw new Error(`Stored activity for ${key} is not a list.`);
-  }
-  return entries;
-}
-
 function formatMoney(value, currency) {
   const amount = Number(value);
   return `${escapeHTML(currency || "$")}${Number.isFinite(amount) ? amount.toFixed(2) : "0.00"}`;
@@ -152,38 +141,23 @@ function renderProductChanges(changes) {
     .join("");
 }
 
-function renderLogs() {
-  try {
-    const sales = readEntries("posSales");
-    const changes = readEntries("posProductChanges");
-    renderStats(sales, changes);
-    renderSales(sales);
-    renderProductChanges(changes);
-  } catch {
-    const errorMessage = '<p class="log-error">Could not read the activity history from this browser.</p>';
-    salesLog.innerHTML = errorMessage;
-    productsLog.innerHTML = errorMessage;
-    salesCount.textContent = "—";
-    salesRevenue.textContent = "—";
-    productChangeCount.textContent = "—";
-  }
+export function renderLogs(sales, changes) {
+  renderStats(sales, changes);
+  renderSales(sales);
+  renderProductChanges(changes);
 }
 
-tabs.forEach((tab) => {
-  tab.addEventListener("click", () => {
-    const showSales = tab.dataset.logView === "sales";
-    tabs.forEach((item) => {
-      const selected = item === tab;
-      item.classList.toggle("active", selected);
-      item.setAttribute("aria-selected", String(selected));
+export function setupLogTabs() {
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const showSales = tab.dataset.logView === "sales";
+      tabs.forEach((item) => {
+        const selected = item === tab;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
+      salesLog.hidden = !showSales;
+      productsLog.hidden = showSales;
     });
-    salesLog.hidden = !showSales;
-    productsLog.hidden = showSales;
   });
-});
-
-window.addEventListener("storage", (event) => {
-  if (event.key === "posSales" || event.key === "posProductChanges") renderLogs();
-});
-
-renderLogs();
+}

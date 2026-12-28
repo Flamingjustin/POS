@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Sign in to Tillora POS." />
+    <title>Sign in — Tillora POS</title>
+    <link rel="stylesheet" href="styles.css?v=8" />
+  </head>
+  <body class="auth-page">
+    <main class="auth-card">
+      <a class="log-brand auth-brand" href="index.html"><span class="brand-mark">T</span><span>Tillora</span></a>
+      <p class="eyebrow">Your store workspace</p>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="auth-description" id="authDescription">Sign in with your Tillora account to continue.</p>
+      <p class="auth-message" id="authMessage" role="status" aria-live="polite" hidden></p>
+      <p class="auth-setup-note" id="authSetupNote" hidden></p>
+
+      <form id="signInForm">
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="username" required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button class="primary-button auth-submit" type="submit">Sign in</button>
+      </form>
+
+      <form id="setPasswordForm" hidden>
+        <label>
+          New password
+          <input name="password" type="password" autocomplete="new-password" minlength="12" required />
+        </label>
+        <label>
+          Confirm password
+          <input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required />
+        </label>
+        <button class="primary-button auth-submit" type="submit">Set password</button>
+      </form>
+
+      <p class="auth-footnote">Accounts are created by your Tillora administrator.</p>
+    </main>
+    <script type="module" src="login.js?v=4"></script>
+  </body>
+</html>
