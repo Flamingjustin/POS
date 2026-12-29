@@ -1,4 +1,4 @@
-import { LAYOUT_BREAKPOINTS, validateUiLayout } from "./ui-layout-model.js?v=1";
+import { LAYOUT_BREAKPOINTS, validateUiLayout } from "./ui-layout-model.js?v=2";
 
 function makeStoreNote(component) {
   const note = document.createElement("section");

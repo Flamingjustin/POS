@@ -2,15 +2,16 @@ import {
   COMPONENTS,
   LAYOUT_BREAKPOINTS,
   LAYOUT_PAGES,
+  LAYOUT_ROWS,
   cloneUiLayout,
   createDefaultUiLayout,
   placementsOverlap,
   reorderPlacements,
   validateUiLayout,
-} from "./ui-layout-model.js?v=1";
+} from "./ui-layout-model.js?v=2";
 
 const MAX_HISTORY = 60;
-const CANVAS_ROWS = 32;
+const CANVAS_ROWS = LAYOUT_ROWS;
 const CANVAS_ROW_HEIGHT = 36;
 
 function createElement(tagName, className, text) {

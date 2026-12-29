@@ -1,7 +1,7 @@
 import { requireAccess } from "./auth.js?v=4";
 import { clearCompletedLegacyImport, importLegacyData, inviteStaff, loadPosState } from "./pos-data.js?v=5";
-import { loadSiteLayout, saveSiteLayout } from "./site-layout-data.js?v=1";
-import { createDefaultUiLayout } from "./ui-layout-model.js?v=1";
+import { loadSiteLayout, saveSiteLayout } from "./site-layout-data.js?v=2";
+import { createDefaultUiLayout } from "./ui-layout-model.js?v=2";
 import { UiLayoutEditor } from "./ui-layout-editor.js?v=3";
 
 const startup = document.querySelector("#pageStartup");
@@ -74,7 +74,7 @@ try {
     document.querySelector("#importLegacyDataButton").hidden = !canImportLegacyData;
   }
 
-  const app = await import("./app.js?v=10");
+  const app = await import("./app.js?v=11");
   app.applyUiLayout(uiLayout);
   if (isAdmin) {
     const layoutEditor = new UiLayoutEditor(document.querySelector("#layoutEditorModal"), {

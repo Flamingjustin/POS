@@ -1,4 +1,4 @@
-import { cloneUiLayout, createDefaultUiLayout, validateUiLayout } from "./ui-layout-model.js?v=1";
+import { cloneUiLayout, createDefaultUiLayout, validateUiLayout } from "./ui-layout-model.js?v=2";
 
 export async function loadSiteLayout(supabase) {
   const { data, error } = await supabase

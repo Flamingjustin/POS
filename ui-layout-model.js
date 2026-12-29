@@ -1,3 +1,5 @@
+export const LAYOUT_ROWS = 32;
+
 export const LAYOUT_BREAKPOINTS = {
   desktop: { label: "Desktop", columns: 12 },
   tablet: { label: "Tablet", columns: 8 },
@@ -243,7 +245,7 @@ function validatePage(page, pageKey) {
         placement.w < 1 ||
         placement.h < 1 ||
         placement.x + placement.w - 1 > breakpoint.columns ||
-        placement.y + placement.h - 1 > 32 ||
+        placement.y + placement.h - 1 > LAYOUT_ROWS ||
         placement.h > 16
       ) {
         throw new Error(`A ${breakpoint.label.toLowerCase()} component has invalid grid placement.`);
@@ -303,7 +305,7 @@ export function reorderPlacements(placements, sourceId, targetId, after = false)
 
   let row = 1;
   for (const placement of ordered) {
-    if (row + placement.h - 1 > 32) {
+    if (row + placement.h - 1 > LAYOUT_ROWS) {
       throw new Error("There is not enough grid space to reorder these sections.");
     }
     placement.y = row;
