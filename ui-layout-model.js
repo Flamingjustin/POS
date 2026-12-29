@@ -284,6 +284,34 @@ export function placementsOverlap(left, right) {
     left.y + left.h > right.y;
 }
 
+export function reorderPlacements(placements, sourceId, targetId, after = false) {
+  if (!Array.isArray(placements) || typeof after !== "boolean") {
+    throw new Error("Section order is invalid.");
+  }
+  const ordered = placements
+    .map((placement) => ({ ...placement }))
+    .sort((left, right) => left.y - right.y || left.x - right.x);
+  const sourceIndex = ordered.findIndex((placement) => placement.id === sourceId);
+  if (sourceIndex < 0 || !ordered.some((placement) => placement.id === targetId)) {
+    throw new Error("The selected sections are unavailable.");
+  }
+  if (sourceId === targetId) return ordered;
+
+  const [source] = ordered.splice(sourceIndex, 1);
+  const targetIndex = ordered.findIndex((placement) => placement.id === targetId);
+  ordered.splice(targetIndex + Number(after), 0, source);
+
+  let row = 1;
+  for (const placement of ordered) {
+    if (row + placement.h - 1 > 32) {
+      throw new Error("There is not enough grid space to reorder these sections.");
+    }
+    placement.y = row;
+    row += placement.h;
+  }
+  return ordered;
+}
+
 export function validateUiLayout(value) {
   assertObject(value, "UI layout");
   assertExactKeys(value, ["version", "landing", "pos"], "UI layout");

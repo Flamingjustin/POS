@@ -2,7 +2,7 @@ import { requireAccess } from "./auth.js?v=4";
 import { clearCompletedLegacyImport, importLegacyData, inviteStaff, loadPosState } from "./pos-data.js?v=5";
 import { loadSiteLayout, saveSiteLayout } from "./site-layout-data.js?v=1";
 import { createDefaultUiLayout } from "./ui-layout-model.js?v=1";
-import { UiLayoutEditor } from "./ui-layout-editor.js?v=2";
+import { UiLayoutEditor } from "./ui-layout-editor.js?v=3";
 
 const startup = document.querySelector("#pageStartup");
 const startupMessage = document.querySelector("#pageStartupMessage");

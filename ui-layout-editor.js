@@ -5,6 +5,7 @@ import {
   cloneUiLayout,
   createDefaultUiLayout,
   placementsOverlap,
+  reorderPlacements,
   validateUiLayout,
 } from "./ui-layout-model.js?v=1";
 
@@ -239,9 +240,10 @@ export class UiLayoutEditor {
   }
 
   renderProperties() {
+    const fragment = document.createDocumentFragment();
+    if (this.pageKey === "landing") this.renderSectionOrder(fragment);
     const component = this.selectedId ? componentFor(this.page, this.selectedId) : null;
     const placement = this.placement;
-    const fragment = document.createDocumentFragment();
     if (!component || !placement) {
       fragment.append(createElement("p", "layout-editor-empty", "Select a component to edit its properties."));
       this.properties.replaceChildren(fragment);
@@ -290,6 +292,95 @@ export class UiLayoutEditor {
     if (removable) removeButton.addEventListener("click", () => this.removeComponent(component.id));
     fragment.append(removeButton);
     this.properties.replaceChildren(fragment);
+  }
+
+  renderSectionOrder(fragment) {
+    fragment.append(
+      createElement("h3", "layout-section-order-heading", "Sections"),
+      createElement("p", "layout-section-order-hint", "Drag to reorder, or use Up and Down."),
+    );
+    const list = createElement("ol", "layout-section-order");
+    const placements = [...this.page.layouts[this.deviceKey]].sort((left, right) =>
+      left.y - right.y || left.x - right.x,
+    );
+    placements.forEach((placement, index) => {
+      const component = componentFor(this.page, placement.id);
+      const definition = COMPONENTS[component.type];
+      const item = createElement("li", "layout-section-order-item");
+      item.draggable = true;
+
+      const handle = createElement("span", "layout-order-grip", "Drag");
+      handle.setAttribute("aria-hidden", "true");
+      const label = component.props.heading || component.props.body || definition.label;
+      const select = createElement("button", "layout-order-select", `${definition.label}: ${label}`);
+      select.type = "button";
+      select.setAttribute("aria-pressed", String(component.id === this.selectedId));
+      select.addEventListener("click", () => {
+        this.selectedId = component.id;
+        this.renderCanvas();
+        this.renderProperties();
+      });
+
+      const controls = createElement("div", "layout-order-controls");
+      const moveUp = createElement("button", "layout-order-button", "Up");
+      moveUp.type = "button";
+      moveUp.disabled = index === 0;
+      moveUp.setAttribute("aria-label", `Move ${definition.label} up`);
+      moveUp.addEventListener("click", () => {
+        this.reorderLandingSection(component.id, placements[index - 1]?.id, false);
+      });
+      const moveDown = createElement("button", "layout-order-button", "Down");
+      moveDown.type = "button";
+      moveDown.disabled = index === placements.length - 1;
+      moveDown.setAttribute("aria-label", `Move ${definition.label} down`);
+      moveDown.addEventListener("click", () => {
+        this.reorderLandingSection(component.id, placements[index + 1]?.id, true);
+      });
+      controls.append(moveUp, moveDown);
+      item.append(handle, select, controls);
+
+      item.addEventListener("dragstart", (event) => {
+        event.dataTransfer.setData("text/plain", component.id);
+        event.dataTransfer.effectAllowed = "move";
+      });
+      item.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        item.classList.add("drop-target");
+      });
+      item.addEventListener("dragleave", () => item.classList.remove("drop-target"));
+      item.addEventListener("drop", (event) => {
+        event.preventDefault();
+        item.classList.remove("drop-target");
+        const sourceId = event.dataTransfer.getData("text/plain");
+        const bounds = item.getBoundingClientRect();
+        this.reorderLandingSection(
+          sourceId,
+          component.id,
+          event.clientY >= bounds.top + bounds.height / 2,
+        );
+      });
+      list.append(item);
+    });
+    fragment.append(list);
+  }
+
+  reorderLandingSection(sourceId, targetId, after) {
+    if (this.pageKey !== "landing" || !sourceId || !targetId || sourceId === targetId) return;
+    const nextState = cloneUiLayout(this.state);
+    const page = nextState.landing;
+    try {
+      page.layouts[this.deviceKey] = reorderPlacements(
+        page.layouts[this.deviceKey],
+        sourceId,
+        targetId,
+        after,
+      );
+    } catch (error) {
+      this.setMessage(error.message, true);
+      return;
+    }
+    this.setState(nextState, "Section order changed. Save to publish.");
   }
 
   setMessage(text, isError = false) {

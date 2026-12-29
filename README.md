@@ -2,7 +2,7 @@
 
 A lightweight point-of-sale app built with HTML, CSS, and JavaScript. Supabase provides sign-in, role-protected store data, product photo storage, and synchronized activity logs.
 
-Admins can use **Customize UI** in the POS to arrange the public landing page and POS panels independently for desktop, tablet, and mobile. The visual editor supports grid-snapped drag/resize, safe text properties, add/remove for optional sections, undo/redo, JSON import/export, and reset. Layout values are validated against a fixed component/property allowlist; imported content is rendered only as text, never as HTML or executable code. Saved layouts are public-read and admin-write via row-level security.
+Admins can use **Customize UI** in the POS to arrange the public landing page and POS panels independently for desktop, tablet, and mobile. The visual editor supports grid-snapped drag/resize, a draggable landing-section outline with Up/Down controls, safe text properties, add/remove for optional sections, undo/redo, JSON import/export, and reset. Layout values are validated against a fixed component/property allowlist; imported content is rendered only as text, never as HTML or executable code. Saved layouts are public-read and admin-write via row-level security.
 
 ## Supabase setup
 
