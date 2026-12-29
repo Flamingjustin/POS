@@ -1,5 +1,8 @@
 import { requireAccess } from "./auth.js?v=4";
 import { clearCompletedLegacyImport, importLegacyData, inviteStaff, loadPosState } from "./pos-data.js?v=5";
+import { loadSiteLayout, saveSiteLayout } from "./site-layout-data.js?v=1";
+import { createDefaultUiLayout } from "./ui-layout-model.js?v=1";
+import { UiLayoutEditor } from "./ui-layout-editor.js?v=2";
 
 const startup = document.querySelector("#pageStartup");
 const startupMessage = document.querySelector("#pageStartupMessage");
@@ -21,12 +24,26 @@ try {
   document.querySelector("#manageProductsButton").hidden = !isAdmin;
   document.querySelector("#settingsButton").hidden = !isAdmin;
   document.querySelector("#manageUsersButton").hidden = !isAdmin;
+  document.querySelector("#customizeUIButton").hidden = !isAdmin;
 
   const state = await loadPosState(access.supabase);
   const localCleanupWarning = clearCompletedLegacyImport(state.legacyImportId);
-  if (localCleanupWarning) {
+  let uiLayout = createDefaultUiLayout();
+  let layoutLoadError = "";
+  try {
+    uiLayout = await loadSiteLayout(access.supabase);
+  } catch (error) {
+    layoutLoadError = error.message || "The shared layout could not be loaded.";
+    console.error("Could not load the shared UI layout.", error);
+  }
+  window.POS_UI_LAYOUT = uiLayout;
+  const pageNotices = [localCleanupWarning];
+  if (layoutLoadError) {
+    pageNotices.push(`Customize UI is using defaults because its layout could not be loaded: ${layoutLoadError}`);
+  }
+  if (pageNotices.some(Boolean)) {
     const notice = document.querySelector("#pageNotice");
-    notice.textContent = localCleanupWarning;
+    notice.textContent = pageNotices.filter(Boolean).join(" ");
     notice.hidden = false;
   }
   let canImportLegacyData = false;
@@ -57,7 +74,26 @@ try {
     document.querySelector("#importLegacyDataButton").hidden = !canImportLegacyData;
   }
 
-  const app = await import("./app.js?v=9");
+  const app = await import("./app.js?v=10");
+  app.applyUiLayout(uiLayout);
+  if (isAdmin) {
+    const layoutEditor = new UiLayoutEditor(document.querySelector("#layoutEditorModal"), {
+      onSave: async (layout) => {
+        const savedLayout = await saveSiteLayout(access.supabase, layout);
+        window.POS_UI_LAYOUT = savedLayout;
+        app.applyUiLayout(savedLayout);
+        return savedLayout;
+      },
+    });
+    document.querySelector("#customizeUIButton").addEventListener("click", () => {
+      layoutEditor.open(
+        window.POS_UI_LAYOUT,
+        layoutLoadError
+          ? "The saved layout could not be loaded. You can still export or edit defaults; saving requires the site_layouts migration."
+          : "",
+      );
+    });
+  }
   const importButton = document.querySelector("#importLegacyDataButton");
   importButton.addEventListener("click", async () => {
     importButton.disabled = true;
@@ -135,6 +171,17 @@ try {
         app.applyStoreState(await loadPosState(access.supabase));
       } catch (error) {
         showStartupError(error);
+      }
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "site_layouts" }, async () => {
+      try {
+        uiLayout = await loadSiteLayout(access.supabase);
+        window.POS_UI_LAYOUT = uiLayout;
+        app.applyUiLayout(uiLayout);
+      } catch (error) {
+        const notice = document.querySelector("#pageNotice");
+        notice.textContent = `Could not refresh the shared UI layout: ${error.message}`;
+        notice.hidden = false;
       }
     })
     .subscribe();

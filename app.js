@@ -5,6 +5,7 @@ import {
   saveProductRecord,
   saveStoreSettings,
 } from "./pos-data.js?v=5";
+import { applyPosUiLayout } from "./ui-layout-runtime.js?v=1";
 
 const initialState = window.POS_INITIAL_STATE;
 let products = initialState.products;
@@ -607,6 +608,10 @@ export function applyStoreState(nextState) {
   renderProducts();
   renderManagedProducts();
   renderCart();
+}
+
+export function applyUiLayout(layout) {
+  applyPosUiLayout(layout);
 }
 
 renderDate();

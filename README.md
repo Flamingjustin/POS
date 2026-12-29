@@ -2,12 +2,14 @@
 
 A lightweight point-of-sale app built with HTML, CSS, and JavaScript. Supabase provides sign-in, role-protected store data, product photo storage, and synchronized activity logs.
 
+Admins can use **Customize UI** in the POS to arrange the public landing page and POS panels independently for desktop, tablet, and mobile. The visual editor supports grid-snapped drag/resize, safe text properties, add/remove for optional sections, undo/redo, JSON import/export, and reset. Layout values are validated against a fixed component/property allowlist; imported content is rendered only as text, never as HTML or executable code. Saved layouts are public-read and admin-write via row-level security.
+
 ## Supabase setup
 
 Create a Supabase project, then configure the static app and backend:
 
 1. Copy the project's **Project URL** and **anon/public or publishable key** into `supabase-config.js`. This file runs in visitors' browsers; never put a service-role key in it.
-2. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), log in, link the project, and apply the database migration:
+2. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), log in, link the project, and apply all database migrations (including `site_layouts` for saved UI customization):
 
    ```text
    supabase login
