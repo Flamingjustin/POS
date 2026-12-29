@@ -1625,6 +1625,22 @@ button {
   margin-top: 4px;
 }
 
+.auth-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 4px;
+  border: 0;
+  color: var(--green);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
 .auth-message,
 .auth-setup-note {
   padding: 12px 14px;

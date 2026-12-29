@@ -40,7 +40,7 @@ Create a Supabase project, then configure the static app and backend:
 
 7. Sign in at `login.html`. On an empty store, an admin can import the saved catalog, settings, sales, product photos, and activity history from that browser. This one-time import is only available while the cloud store has no products or activity. After Supabase confirms the import, the old local copies are cleared from that browser.
 
-The first admin is assigned through the Supabase dashboard/SQL Editor; after that, admins can invite staff from **Manage staff**. Invited staff set their password from the email link and can check out only. Admins manage products and settings and view the activity log. Database row-level security enforces these roles; completed sale totals are calculated server-side.
+The first admin is assigned through the Supabase dashboard/SQL Editor; after that, admins can invite staff from **Manage staff**. Invited staff set their password from the email link and can check out only. If someone forgets their password, they can choose **Forgot password?** on the sign-in page and follow the reset link sent to their email. Admins manage products and settings and view the activity log. Database row-level security enforces these roles; completed sale totals are calculated server-side.
 
 Product images are stored in the public `product-images` bucket (catalog photos are public); only admins can upload, replace, or delete them. The Supabase service-role key is used only by Supabase itself and must never be copied into this repository or the browser app.
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sign in to Tillora POS." />
     <title>Sign in — Tillora POS</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
   </head>
   <body class="auth-page">
     <main class="auth-card">
@@ -28,6 +28,17 @@
         <button class="primary-button auth-submit" type="submit">Sign in</button>
       </form>
 
+      <button class="auth-link" id="forgotPasswordButton" type="button">Forgot password?</button>
+
+      <form id="passwordRecoveryForm" hidden>
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="username" required />
+        </label>
+        <button class="primary-button auth-submit" type="submit">Send reset link</button>
+        <button class="auth-link" id="backToSignInButton" type="button">Back to sign in</button>
+      </form>
+
       <form id="setPasswordForm" hidden>
         <label>
           New password
@@ -42,6 +53,6 @@
 
       <p class="auth-footnote">Accounts are created by your Tillora administrator.</p>
     </main>
-    <script type="module" src="login.js?v=4"></script>
+    <script type="module" src="login.js?v=5"></script>
   </body>
 </html>

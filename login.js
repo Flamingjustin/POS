@@ -5,8 +5,13 @@ const description = document.querySelector("#authDescription");
 const message = document.querySelector("#authMessage");
 const setupNote = document.querySelector("#authSetupNote");
 const signInForm = document.querySelector("#signInForm");
+const passwordRecoveryForm = document.querySelector("#passwordRecoveryForm");
 const setPasswordForm = document.querySelector("#setPasswordForm");
-const inviteLink = new URLSearchParams(location.hash.slice(1)).get("type") === "invite";
+const forgotPasswordButton = document.querySelector("#forgotPasswordButton");
+const backToSignInButton = document.querySelector("#backToSignInButton");
+const authLinkType = new URLSearchParams(location.hash.slice(1)).get("type");
+const inviteLink = authLinkType === "invite";
+const recoveryLink = authLinkType === "recovery";
 
 function showMessage(text, isError = true) {
   message.textContent = text;
@@ -29,6 +34,8 @@ if (!isSupabaseConfigured) {
     "Sign-in needs a Supabase project. Add its project URL and public anon or publishable key to supabase-config.js, then complete the setup in README.md.";
   setupNote.hidden = false;
   signInForm.hidden = true;
+  forgotPasswordButton.hidden = true;
+  passwordRecoveryForm.hidden = true;
   setPasswordForm.hidden = true;
 } else {
   try {
@@ -36,14 +43,22 @@ if (!isSupabaseConfigured) {
     const { data: { session }, error } = await supabase.auth.getSession();
     if (error) throw error;
 
-    if (inviteLink) {
+    if (inviteLink || recoveryLink) {
       if (!session) {
-        showMessage("This invitation link is invalid or expired. Ask your admin to send another one.");
+        showMessage(
+          inviteLink
+            ? "This invitation link is invalid or expired. Ask your admin to send another one."
+            : "This password reset link is invalid or expired. Request a new one.",
+        );
       } else {
         signInForm.hidden = true;
+        forgotPasswordButton.hidden = true;
+        passwordRecoveryForm.hidden = true;
         setPasswordForm.hidden = false;
-        title.textContent = "Set your password";
-        description.textContent = "Choose a password to finish setting up your account.";
+        title.textContent = recoveryLink ? "Reset your password" : "Set your password";
+        description.textContent = recoveryLink
+          ? "Choose a new password for your Tillora account."
+          : "Choose a password to finish setting up your account.";
       }
     } else if (session) {
       if (await hasTilloraRole(supabase, session.user)) {
@@ -53,6 +68,44 @@ if (!isSupabaseConfigured) {
         showMessage("This account has not been set up for Tillora. Ask your admin for an invitation.");
       }
     }
+
+    forgotPasswordButton.addEventListener("click", () => {
+      signInForm.hidden = true;
+      forgotPasswordButton.hidden = true;
+      passwordRecoveryForm.hidden = false;
+      title.textContent = "Reset your password";
+      description.textContent = "Enter your account email and we’ll send a password reset link.";
+      showMessage("");
+    });
+
+    backToSignInButton.addEventListener("click", () => {
+      passwordRecoveryForm.hidden = true;
+      signInForm.hidden = false;
+      forgotPasswordButton.hidden = false;
+      title.textContent = "Welcome back";
+      description.textContent = "Sign in with your Tillora account to continue.";
+      showMessage("");
+    });
+
+    passwordRecoveryForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = passwordRecoveryForm.querySelector("button[type='submit']");
+      button.disabled = true;
+      showMessage("");
+      try {
+        const formData = new FormData(passwordRecoveryForm);
+        const email = String(formData.get("email")).trim();
+        const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${location.origin}${location.pathname}`,
+        });
+        if (recoveryError) throw recoveryError;
+        showMessage("If an account exists for that email, a password reset link has been sent.", false);
+      } catch (error) {
+        showMessage(error.message || "Could not send a password reset link. Try again.");
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     signInForm.addEventListener("submit", async (event) => {
       event.preventDefault();
